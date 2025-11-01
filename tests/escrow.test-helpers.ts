@@ -1,15 +1,12 @@
 import { Connection } from "solana-kite";
-import {
-  lamports,
-  type KeyPairSigner,
-  type Address,
-} from "@solana/kit";
+import { lamports, type KeyPairSigner, type Address } from "@solana/kit";
 import * as programClient from "../dist/js-client";
 import { TOKEN_EXTENSIONS_PROGRAM } from "solana-kite";
 
 export const log = console.log;
 export const stringify = (object: any) => {
-  const bigIntReplacer = (key: string, value: any) => (typeof value === "bigint" ? value.toString() : value);
+  const bigIntReplacer = (key: string, value: any) =>
+    typeof value === "bigint" ? value.toString() : value;
   return JSON.stringify(object, bigIntReplacer, 2);
 };
 
@@ -41,22 +38,31 @@ export async function createTestOffer(params: {
     offerId = getRandomBigInt(),
   } = params;
 
-  const offerPDAAndBump = await connection.getPDAAndBump(programClient.ESCROW_PROGRAM_ADDRESS, ["offer", offerId]);
+  const offerPDAAndBump = await connection.getPDAAndBump(
+    programClient.ESCROW_PROGRAM_ADDRESS,
+    ["offer", offerId],
+  );
   const offer = offerPDAAndBump.pda;
-  const vault = await connection.getTokenAccountAddress(offer, tokenMintA, true);
-
-  const makeOfferInstruction = await programClient.getMakeOfferInstructionAsync({
-    maker,
+  const vault = await connection.getTokenAccountAddress(
+    offer,
     tokenMintA,
-    tokenMintB,
-    makerTokenAccountA,
-    offerAccountPda: offer,
-    vault,
-    id: offerId,
-    tokenAOfferedAmount,
-    tokenBWantedAmount,
-    tokenProgram: TOKEN_EXTENSIONS_PROGRAM,
-  });
+    true,
+  );
+
+  const makeOfferInstruction = await programClient.getMakeOfferInstructionAsync(
+    {
+      maker,
+      tokenMintA,
+      tokenMintB,
+      makerTokenAccountA,
+      offerAccountPda: offer,
+      vault,
+      id: offerId,
+      tokenAOfferedAmount,
+      tokenBWantedAmount,
+      tokenProgram: TOKEN_EXTENSIONS_PROGRAM,
+    },
+  );
 
   const signature = await connection.sendTransactionFromInstructions({
     feePayer: maker,

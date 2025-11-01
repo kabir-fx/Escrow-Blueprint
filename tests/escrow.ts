@@ -2,14 +2,25 @@ import { before, describe, test, it } from "node:test";
 import assert from "node:assert";
 import * as programClient from "../dist/js-client";
 import { getOfferDecoder, OFFER_DISCRIMINATOR } from "../dist/js-client";
-import { connect, Connection, TOKEN_EXTENSIONS_PROGRAM, ErrorWithTransaction } from "solana-kite";
+import {
+  connect,
+  Connection,
+  TOKEN_EXTENSIONS_PROGRAM,
+  ErrorWithTransaction,
+} from "solana-kite";
 import { type KeyPairSigner, type Address } from "@solana/kit";
-import { createTestOffer, getRandomBigInt, ONE_SOL } from "./escrow.test-helpers";
+import {
+  createTestOffer,
+  getRandomBigInt,
+  ONE_SOL,
+} from "./escrow.test-helpers";
 
-const INSUFFICIENT_FUNDS_ERROR = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb.TransferChecked: insufficient funds";
+const INSUFFICIENT_FUNDS_ERROR =
+  "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb.TransferChecked: insufficient funds";
 const REFUND_OFFER_ERROR =
   "AJpwJAWYrFnWJuaA4aNCXgqkq5z7MsSzvXM3Xv5DamWV.RefundOffer: A has one constraint was violated";
-const ACCOUNT_IN_USE_ERROR = "11111111111111111111111111111111.Allocate: account already in use";
+const ACCOUNT_IN_USE_ERROR =
+  "11111111111111111111111111111111.Allocate: account already in use";
 const INVALID_TOKEN_MINT_ERROR = "custom program error: #6002";
 const INVALID_AMOUNT_ERROR = "custom program error: #6003";
 
@@ -44,7 +55,9 @@ describe("Escrow", () => {
     connection = await connect();
 
     // 'user' will be the account we use to create the token mints
-    [user, alice, bob] = await connection.createWallets(3, { airdropAmount: ONE_SOL });
+    [user, alice, bob] = await connection.createWallets(3, {
+      airdropAmount: ONE_SOL,
+    });
 
     // Create two token mints - the factories that create token A, and token B
     tokenMintA = await connection.createTokenMint({
@@ -72,14 +85,41 @@ describe("Escrow", () => {
     });
 
     // Mint tokens to alice and bob
-    await connection.mintTokens(tokenMintA, user, aliceInitialTokenAAmount, alice.address);
-    await connection.mintTokens(tokenMintA, user, bobInitialTokenAAmount, bob.address);
-    await connection.mintTokens(tokenMintB, user, bobInitialTokenBAmount, bob.address);
+    await connection.mintTokens(
+      tokenMintA,
+      user,
+      aliceInitialTokenAAmount,
+      alice.address,
+    );
+    await connection.mintTokens(
+      tokenMintA,
+      user,
+      bobInitialTokenAAmount,
+      bob.address,
+    );
+    await connection.mintTokens(
+      tokenMintB,
+      user,
+      bobInitialTokenBAmount,
+      bob.address,
+    );
 
     // Get the token accounts for alice and bob
-    aliceTokenAccountA = await connection.getTokenAccountAddress(alice.address, tokenMintA, true);
-    bobTokenAccountA = await connection.getTokenAccountAddress(bob.address, tokenMintA, true);
-    aliceTokenAccountB = await connection.getTokenAccountAddress(alice.address, tokenMintB, true);
+    aliceTokenAccountA = await connection.getTokenAccountAddress(
+      alice.address,
+      tokenMintA,
+      true,
+    );
+    bobTokenAccountA = await connection.getTokenAccountAddress(
+      bob.address,
+      tokenMintA,
+      true,
+    );
+    aliceTokenAccountB = await connection.getTokenAccountAddress(
+      alice.address,
+      tokenMintB,
+      true,
+    );
   });
 
   describe("makeOffer", () => {
@@ -100,7 +140,11 @@ describe("Escrow", () => {
         mint: tokenMintA,
         useTokenExtensions: true,
       });
-      assert.equal(vaultBalanceResponse.amount, tokenAOfferedAmount, "Vault balance should match offered amount");
+      assert.equal(
+        vaultBalanceResponse.amount,
+        tokenAOfferedAmount,
+        "Vault balance should match offered amount",
+      );
     });
 
     test("fails when trying to reuse an existing offer ID", async () => {
@@ -120,9 +164,18 @@ describe("Escrow", () => {
       // Now try to create another offer with Bob using the same offer ID
 
       // Create bobTokenAccountA if it doesn't exist
-      bobTokenAccountA = await connection.getTokenAccountAddress(bob.address, tokenMintA, true);
+      bobTokenAccountA = await connection.getTokenAccountAddress(
+        bob.address,
+        tokenMintA,
+        true,
+      );
 
-      let testOffer: { offer: Address; vault: Address; offerId: bigint; signature: string };
+      let testOffer: {
+        offer: Address;
+        vault: Address;
+        offerId: bigint;
+        signature: string;
+      };
       try {
         testOffer = await createTestOffer({
           connection,
@@ -198,7 +251,10 @@ describe("Escrow", () => {
         assert.fail("Expected the offer creation to fail but it succeeded");
       } catch (thrownObject) {
         const error = thrownObject as ErrorWithTransaction;
-        assert(error.message.includes(INVALID_AMOUNT_ERROR), `Expected InvalidAmount error but got: ${error.message}`);
+        assert(
+          error.message.includes(INVALID_AMOUNT_ERROR),
+          `Expected InvalidAmount error but got: ${error.message}`,
+        );
       }
     });
 
@@ -216,7 +272,10 @@ describe("Escrow", () => {
         assert.fail("Expected the offer creation to fail but it succeeded");
       } catch (thrownObject) {
         const error = thrownObject as ErrorWithTransaction;
-        assert(error.message.includes(INVALID_AMOUNT_ERROR), `Expected InvalidAmount error but got: ${error.message}`);
+        assert(
+          error.message.includes(INVALID_AMOUNT_ERROR),
+          `Expected InvalidAmount error but got: ${error.message}`,
+        );
       }
     });
   });
@@ -238,17 +297,39 @@ describe("Escrow", () => {
       assert.ok(offer1.exists, "Offer 1 account should exist");
       if (offer1.exists) {
         // This offer was created by Alice in the first makeOffer test
-        assert.equal(offer1.address, offer1.address, "Offer 1 address should match");
-        assert.equal(offer1.data.maker, alice.address, "Offer 1 maker address should match Alice");
-        assert.equal(offer1.data.tokenMintA, tokenMintA, "Offer 1 tokenMintA should match");
-        assert.equal(offer1.data.tokenMintB, tokenMintB, "Offer 1 tokenMintB should match");
+        assert.equal(
+          offer1.address,
+          offer1.address,
+          "Offer 1 address should match",
+        );
+        assert.equal(
+          offer1.data.maker,
+          alice.address,
+          "Offer 1 maker address should match Alice",
+        );
+        assert.equal(
+          offer1.data.tokenMintA,
+          tokenMintA,
+          "Offer 1 tokenMintA should match",
+        );
+        assert.equal(
+          offer1.data.tokenMintB,
+          tokenMintB,
+          "Offer 1 tokenMintB should match",
+        );
         assert.equal(
           offer1.data.tokenBWantedAmount,
           tokenBWantedAmount.toString(),
           "Offer 1 tokenBWantedAmount should match",
         );
-        assert.ok(typeof offer1.data.bump === "number", "Offer 1 bump should be a number");
-        assert.ok(offer1.data.discriminator, "Offer 1 discriminator should exist");
+        assert.ok(
+          typeof offer1.data.bump === "number",
+          "Offer 1 bump should be a number",
+        );
+        assert.ok(
+          offer1.data.discriminator,
+          "Offer 1 discriminator should exist",
+        );
       }
 
       // The second offer is created in the 'fails when trying to reuse an existing offer ID' test (by Alice, before Bob tries to reuse the ID)
@@ -256,17 +337,39 @@ describe("Escrow", () => {
       assert.ok(offer2.exists, "Offer 2 account should exist");
       if (offer2.exists) {
         // This offer was also created by Alice, with a specific offer ID
-        assert.equal(offer2.address, offer2.address, "Offer 2 address should match");
-        assert.equal(offer2.data.maker, alice.address, "Offer 2 maker address should match Alice");
-        assert.equal(offer2.data.tokenMintA, tokenMintA, "Offer 2 tokenMintA should match");
-        assert.equal(offer2.data.tokenMintB, tokenMintB, "Offer 2 tokenMintB should match");
+        assert.equal(
+          offer2.address,
+          offer2.address,
+          "Offer 2 address should match",
+        );
+        assert.equal(
+          offer2.data.maker,
+          alice.address,
+          "Offer 2 maker address should match Alice",
+        );
+        assert.equal(
+          offer2.data.tokenMintA,
+          tokenMintA,
+          "Offer 2 tokenMintA should match",
+        );
+        assert.equal(
+          offer2.data.tokenMintB,
+          tokenMintB,
+          "Offer 2 tokenMintB should match",
+        );
         assert.equal(
           offer2.data.tokenBWantedAmount,
           tokenBWantedAmount.toString(),
           "Offer 2 tokenBWantedAmount should match",
         );
-        assert.ok(typeof offer2.data.bump === "number", "Offer 2 bump should be a number");
-        assert.ok(offer2.data.discriminator, "Offer 2 discriminator should exist");
+        assert.ok(
+          typeof offer2.data.bump === "number",
+          "Offer 2 bump should be a number",
+        );
+        assert.ok(
+          offer2.data.discriminator,
+          "Offer 2 discriminator should exist",
+        );
       }
     });
   });
@@ -290,17 +393,18 @@ describe("Escrow", () => {
     });
 
     test("successfully takes an offer", async () => {
-      const takeOfferInstruction = await programClient.getTakeOfferInstructionAsync({
-        taker: bob,
-        maker: alice.address,
-        tokenMintA,
-        tokenMintB,
-        takerTokenAccountA: bobTokenAccountA,
-        makerTokenAccountB: aliceTokenAccountB,
-        offerAccountPda: testOffer,
-        vault: testVault,
-        tokenProgram: TOKEN_EXTENSIONS_PROGRAM,
-      });
+      const takeOfferInstruction =
+        await programClient.getTakeOfferInstructionAsync({
+          taker: bob,
+          maker: alice.address,
+          tokenMintA,
+          tokenMintB,
+          takerTokenAccountA: bobTokenAccountA,
+          makerTokenAccountB: aliceTokenAccountB,
+          offerAccountPda: testOffer,
+          vault: testVault,
+          tokenProgram: TOKEN_EXTENSIONS_PROGRAM,
+        });
 
       const sig = await connection.sendTransactionFromInstructions({
         feePayer: alice,
@@ -325,7 +429,11 @@ describe("Escrow", () => {
         mint: tokenMintB,
         useTokenExtensions: true,
       });
-      assert.equal(aliceTokenBBalance.amount, tokenBWantedAmount, "Alice's token B balance should match wanted amount");
+      assert.equal(
+        aliceTokenBBalance.amount,
+        tokenBWantedAmount,
+        "Alice's token B balance should match wanted amount",
+      );
     });
 
     test("fails when taker has insufficient token balance", async () => {
@@ -341,17 +449,18 @@ describe("Escrow", () => {
         tokenBWantedAmount: largeTokenBAmount,
       });
 
-      const takeOfferInstruction = await programClient.getTakeOfferInstructionAsync({
-        taker: bob,
-        maker: alice.address,
-        tokenMintA,
-        tokenMintB,
-        takerTokenAccountA: bobTokenAccountA,
-        makerTokenAccountB: aliceTokenAccountB,
-        offerAccountPda: offer,
-        vault,
-        tokenProgram: TOKEN_EXTENSIONS_PROGRAM,
-      });
+      const takeOfferInstruction =
+        await programClient.getTakeOfferInstructionAsync({
+          taker: bob,
+          maker: alice.address,
+          tokenMintA,
+          tokenMintB,
+          takerTokenAccountA: bobTokenAccountA,
+          makerTokenAccountB: aliceTokenAccountB,
+          offerAccountPda: offer,
+          vault,
+          tokenProgram: TOKEN_EXTENSIONS_PROGRAM,
+        });
 
       try {
         await connection.sendTransactionFromInstructions({
@@ -394,14 +503,15 @@ describe("Escrow", () => {
         useTokenExtensions: true,
       });
 
-      const refundOfferInstruction = await programClient.getRefundOfferInstructionAsync({
-        maker: alice,
-        tokenMintA,
-        makerTokenAccountA: aliceTokenAccountA,
-        offerAccountPda: testOffer,
-        vault: testVault,
-        tokenProgram: TOKEN_EXTENSIONS_PROGRAM,
-      });
+      const refundOfferInstruction =
+        await programClient.getRefundOfferInstructionAsync({
+          maker: alice,
+          tokenMintA,
+          makerTokenAccountA: aliceTokenAccountA,
+          offerAccountPda: testOffer,
+          vault: testVault,
+          tokenProgram: TOKEN_EXTENSIONS_PROGRAM,
+        });
 
       await connection.sendTransactionFromInstructions({
         feePayer: alice,
@@ -438,14 +548,15 @@ describe("Escrow", () => {
         tokenBWantedAmount,
       });
 
-      const refundOfferInstruction = await programClient.getRefundOfferInstructionAsync({
-        maker: bob,
-        tokenMintA,
-        makerTokenAccountA: bobTokenAccountA,
-        offerAccountPda: offer,
-        vault,
-        tokenProgram: TOKEN_EXTENSIONS_PROGRAM,
-      });
+      const refundOfferInstruction =
+        await programClient.getRefundOfferInstructionAsync({
+          maker: bob,
+          tokenMintA,
+          makerTokenAccountA: bobTokenAccountA,
+          offerAccountPda: offer,
+          vault,
+          tokenProgram: TOKEN_EXTENSIONS_PROGRAM,
+        });
 
       try {
         await connection.sendTransactionFromInstructions({
@@ -455,7 +566,11 @@ describe("Escrow", () => {
         assert.fail("Expected the refund to fail but it succeeded");
       } catch (thrownObject) {
         const error = thrownObject as ErrorWithTransaction;
-        assert.equal(error.message, REFUND_OFFER_ERROR, "Expected refund offer error");
+        assert.equal(
+          error.message,
+          REFUND_OFFER_ERROR,
+          "Expected refund offer error",
+        );
       }
     });
   });
